@@ -923,6 +923,43 @@ describe('StorageManager size cap', () => {
         expect(onWarning.mock.calls).toEqual([['high'], ['high']])
     })
 
+    it('keeps high armed when the request window drops below 90% without a shed', async () => {
+        store.configuration = {networkRequestsLimit: 3}
+        for (let i = 1; i <= 3; i++)
+            await StorageManager.addNetworkRequest(request(i, 'https://h/' + 'p'.repeat(10_000)), tab)
+        sm.capBytes = Math.floor(storedBytes() / 0.92)
+
+        await StorageManager.addNetworkRequest(request(4, 'https://h/' + 'p'.repeat(10_000)), tab)
+        expect(storedRequests()).toHaveLength(3)
+        expect(onWarning.mock.calls).toEqual([['high']])
+
+        await StorageManager.addNetworkRequest(request(5, 'https://h/' + 'p'.repeat(1_000)), tab)
+        expect(storedBytes()).toBeLessThan(sm.capBytes * 0.9)
+        expect(session.storageWarned).toEqual(['high'])
+
+        const leaving = store[INDEX_KEY][2].bytes
+        await StorageManager.addNetworkRequest(request(6, 'https://h/' + 'p'.repeat(Math.ceil(sm.capBytes * 0.9) - storedBytes() + leaving)), tab)
+        expect(storedBytes()).toBeGreaterThanOrEqual(sm.capBytes * 0.9)
+        expect(storedBytes()).toBeLessThanOrEqual(sm.capBytes)
+        expect(onWarning.mock.calls).toEqual([['high']])
+    })
+
+    it('keeps high armed when cleanup leaves usage above 90%', async () => {
+        const old = Date.now() - 13 * 60 * 60 * 1000
+        store.storageData = {...emptyData(), errors: [{...bigError(91_000, Date.now()), tabInfo: tab}, {...bigError(100, old), tabInfo: tab}]}
+        sm.capBytes = 100_000
+
+        await StorageManager.addUserAction({type: 'click', element: 'BTN', selector: '#b', timestamp: Date.now()}, tab)
+        expect(onWarning.mock.calls).toEqual([['high']])
+
+        await StorageManager.cleanupOldData()
+        expect(store.storageData.errors).toHaveLength(1)
+        expect(session.storageWarned).toEqual(['high'])
+
+        await StorageManager.addError(bigError(100, Date.now()), tab)
+        expect(onWarning.mock.calls).toEqual([['high']])
+    })
+
     it('a flagged high survives a worker restart', async () => {
         sm.capBytes = 100_000
         await StorageManager.addError(bigError(91_000, 1), tab)

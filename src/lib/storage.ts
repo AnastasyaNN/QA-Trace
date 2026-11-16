@@ -283,6 +283,7 @@ export class StorageManager {
             )
         }
         await this.enqueueWrite(() => this.enqueueWrite(wipe, 'network'), 'main')
+        await this.rearmWarnings()
     }
 
     static async cleanupOldData(): Promise<void> {
@@ -310,6 +311,7 @@ export class StorageManager {
         }, 'main')
 
         await network
+        await this.rearmWarnings()
     }
 
     static sweepNetworkEntries(): Promise<void> {
@@ -447,18 +449,23 @@ export class StorageManager {
     // Best-effort: shed and retry while over the cap; once nothing more can be shed, or on a
     // browser quota rejection, the browser has the final say.
     private static async persist(buildEntries: () => Record<string, unknown>, shed: (trigger: ShedTrigger) => boolean | Promise<boolean>, shrinking = false, keysToRemove: () => string[] = () => []): Promise<boolean> {
+        let dropped = false
         while (true) {
             const entries = buildEntries()
             const written = this.measureWritten(entries)
             const total = shrinking ? null : await this.totalBytes(written)
-            if (total !== null && total > this.capBytes && await shed({reason: 'cap', excess: total - this.capBytes, written: this.total(written)}))
+            if (total !== null && total > this.capBytes && await shed({reason: 'cap', excess: total - this.capBytes, written: this.total(written)})) {
+                dropped = true
                 continue
+            }
             try {
                 await browser.storage.local.set(entries)
             } catch (error) {
                 const quota = this.isQuotaExceeded(error)
-                if (quota && await shed({reason: 'quota'}))
+                if (quota && await shed({reason: 'quota'})) {
+                    dropped = true
                     continue
+                }
                 console.warn(quota ? 'QA Trace: browser storage quota exceeded; latest data was not saved' : 'QA Trace: storage write failed', error)
                 if (!shrinking)
                     await this.flagWarning(quota ? 'full' : 'failed')
@@ -469,8 +476,10 @@ export class StorageManager {
                 this.forgetSizes(this.writtenKeys(entries).filter((key) => !(key in written))),
                 this.removeKeys(keysToRemove())
             ])
-            if (!shrinking)
-                await this.updateWarnings(total)
+            if (!shrinking) {
+                await this.unflagWarnings('failed')
+                await this.updateWarnings(total, dropped)
+            }
             return true
         }
     }
@@ -617,14 +626,17 @@ export class StorageManager {
             await this.saveWarned(warned)
     }
 
-    private static async updateWarnings(total: number | null): Promise<void> {
-        await this.unflagWarnings('failed')
+    private static async updateWarnings(total: number | null, rearm: boolean): Promise<void> {
         if (total === null)
             return
         if (usagePercentOf(total, this.capBytes) >= STORAGE_WARNING_PERCENT)
             await this.flagWarning('high')
-        else
+        else if (rearm)
             await this.unflagWarnings('high', 'full')
+    }
+
+    private static async rearmWarnings(): Promise<void> {
+        await this.updateWarnings(await this.totalBytes({}), true)
     }
 
     private static makeBlobShedder(data: StorageData): () => Promise<boolean> {
