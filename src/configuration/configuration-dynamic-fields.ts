@@ -23,7 +23,7 @@ export class DynamicFields {
         urlItem.className = 'url-item'
 
         const input = document.createElement('input')
-        input.type = 'url'
+        input.type = 'text'
         input.placeholder = 'https://example.com'
         input.className = 'input url-input'
 

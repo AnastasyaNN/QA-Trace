@@ -123,3 +123,7 @@ export interface ExtensionConfiguration {
     ticketExample?: TicketExample,
     documentationExample?: DocumentationExample
 }
+
+export type AllowedEntryError = 'invalid' | 'protocol' | 'multiple-stars' | 'star-outside-host' | 'too-wide'
+
+export type AllowedEntryParseResult = {entry: string} | {error: AllowedEntryError}

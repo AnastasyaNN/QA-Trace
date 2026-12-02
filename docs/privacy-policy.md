@@ -1,6 +1,6 @@
 # QA Trace - Privacy Policy
 
-**Last updated:** October 1, 2026
+**Last updated:** December 2, 2026
 
 QA Trace is a browser extension that helps QA engineers capture user actions and runtime errors during exploratory testing sessions and convert them into structured reports. This policy explains what data the extension collects, how it is stored, and under what circumstances it may be transmitted externally.
 
@@ -8,7 +8,7 @@ QA Trace is a browser extension that helps QA engineers capture user actions and
 
 ## 1. Data collected
 
-When tracking is active on an allowed origin, QA Trace collects:
+When tracking is active on a page matching an Allowed URLs entry, QA Trace collects:
 
 - **User actions** - event type (click, double-click, input, change, tab open/reload), element selector, optional input value, timestamp, tab URL, and tab title.
 - **Console errors** - error message, stack trace, and timestamp.
@@ -16,7 +16,7 @@ When tracking is active on an allowed origin, QA Trace collects:
 - **Network requests** - when **Track all fetch/XHR requests** is enabled for an origin, the same fields (method, URL, status, request/response headers and body, timestamp) are recorded for successful `fetch`/`XMLHttpRequest` calls as well, not only failures.
 - **UI error screenshots** - a base64-encoded JPEG image of the visible tab area captured when a UI error is detected (converted to PNG only when you copy it to the clipboard).
 
-QA Trace does **not** collect data on pages outside your configured Allowed URLs list. Password input values are never captured.
+QA Trace does **not** collect data on pages that match no entry in your configured Allowed URLs list. An entry is either an exact origin or a host pattern with one `*`, such as `https://stand-app*`. A pattern matches every host it describes on any domain and any port unless a port is given, so `https://stand-app*` also matches `https://stand-app1.example.net`. Choose patterns carefully. Password input values are never captured.
 
 ## 2. Sensitive data redaction
 
@@ -59,7 +59,7 @@ API keys and webhook passwords are encrypted with AES-256-GCM using a key derive
 
 QA Trace requests the following browser permissions:
 
-- **Host permissions** (`https://*/*`, `http://*/*`) - required to inject the content script on web pages. The content script only activates tracking on origins listed in your Allowed URLs configuration in Configuration.
+- **Host permissions** (`https://*/*`, `http://*/*`) - required to inject the content script on web pages. The content script only activates tracking on pages matching an entry (an exact origin or a `*` host pattern) in your Allowed URLs configuration in Configuration.
 - **storage** - to store collected data and configuration locally.
 - **activeTab / tabs** - to read tab URL, title, and ID for session context.
 - **webNavigation** - to detect page navigation events.

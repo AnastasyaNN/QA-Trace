@@ -14,13 +14,14 @@
 
     <div class="configuration-content">
         <h2 data-i18n-key="configuration_allowed_URLs_title">Allowed URLs</h2>
+        <p class="description" data-i18n-key="config_allowed_urls_wildcard_desc">Use one * in the host to cover several sites: https://stand-app* matches any host starting with stand-app, on any domain and any port. Add a port (https://stand-app*:8443) to limit it to that port.</p>
 
         <div class="form-group">
             <div id="urls-container">
                 <div class="url-entry">
                     <div class="url-item">
                         <input class="input url-input"
-                               type="url" placeholder="https://example.com">
+                               type="text" placeholder="https://example.com">
                         <button type="button"
                                 data-i18n-key="config_remove"
                                 class="btn btn-secondary btn-remove">

@@ -18,15 +18,15 @@ function onBodyReady(callback: () => void): void {
 
 async function init() {
     const extensionConfiguration = await ExtensionConfigurationManager.getConfiguration()
-    const currentOrigin = window.location.origin
-    if (!AllowedOrigins.isOriginAllowed(currentOrigin, extensionConfiguration.allowedUrls))
+    const allowedEntry = AllowedOrigins.findEntry(window.location.origin, extensionConfiguration.allowedUrls)
+    if (!allowedEntry)
         return
 
     const actionTracker = UserActionTracker.getInstance()
     actionTracker.startTracking()
 
-    const allNetworkRequestsEnabled = (extensionConfiguration.allNetworkRequestsUrls || []).includes(currentOrigin)
-    const errorsDisabled = (extensionConfiguration.errorsDisabledUrls || []).includes(currentOrigin)
+    const allNetworkRequestsEnabled = (extensionConfiguration.allNetworkRequestsUrls || []).includes(allowedEntry)
+    const errorsDisabled = (extensionConfiguration.errorsDisabledUrls || []).includes(allowedEntry)
 
     if (allNetworkRequestsEnabled || !errorsDisabled) {
         const pageMonitor = PageMonitor.getInstance()

@@ -1,7 +1,16 @@
 import * as browser from "webextension-polyfill";
-import {ExtensionConfiguration} from "../lib/types";
+import {AllowedEntryError, ExtensionConfiguration} from "../lib/types";
+import {AllowedOrigins} from "../lib/allowed-origins";
 import {ConfigDOM} from "./configuration-dom";
 import {ConfigIntegrations} from "./configuration-integrations";
+
+const ENTRY_ERROR_MESSAGES: Record<AllowedEntryError, string> = {
+    'invalid': 'config_invalid_url',
+    'protocol': 'config_allowed_url_protocol_error',
+    'multiple-stars': 'config_wildcard_multiple_stars_error',
+    'star-outside-host': 'config_wildcard_star_outside_host_error',
+    'too-wide': 'config_wildcard_too_wide_error',
+}
 
 export class ConfigValidation {
     static validate(existingConfiguration: ExtensionConfiguration): boolean {
@@ -21,26 +30,16 @@ export class ConfigValidation {
             if (!value)
                 continue
 
-            let parsed: URL
-            try {
-                parsed = new URL(value)
-            } catch {
+            const parsed = AllowedOrigins.parseEntry(value)
+            if ('error' in parsed) {
                 if (showAlerts) {
-                    alert(browser.i18n.getMessage('config_invalid_url', value));
+                    alert(browser.i18n.getMessage(ENTRY_ERROR_MESSAGES[parsed.error], value));
                     (input as HTMLInputElement).focus()
                 }
                 return null
             }
 
-            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-                if (showAlerts) {
-                    alert(browser.i18n.getMessage('config_allowed_url_protocol_error', value));
-                    (input as HTMLInputElement).focus()
-                }
-                return null
-            }
-
-            origins.push(parsed.origin)
+            origins.push(parsed.entry)
         }
 
         const uniqueOrigins = Array.from(new Set(origins))
@@ -63,14 +62,9 @@ export class ConfigValidation {
             const urlInput = entry.querySelector('.url-input') as HTMLInputElement | null
             if (!checkbox?.checked || !urlInput)
                 return
-            const value = urlInput.value.trim()
-            if (!value)
-                return
-            try {
-                const parsed = new URL(value)
-                if (parsed.protocol === 'http:' || parsed.protocol === 'https:')
-                    origins.push(parsed.origin)
-            } catch { /* invalid URL, skip */ }
+            const parsed = AllowedOrigins.parseEntry(urlInput.value)
+            if ('entry' in parsed)
+                origins.push(parsed.entry)
         })
 
         return Array.from(new Set(origins))

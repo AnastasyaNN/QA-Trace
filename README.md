@@ -32,7 +32,7 @@ Available for **Google Chrome 114+** (Manifest V3), **Mozilla Firefox 142+** (Ma
 
 ### Privacy and Security
 
-- Tracking runs **only** on origins explicitly added to **Allowed URLs**.
+- Tracking runs **only** on origins matching an entry in **Allowed URLs**: an exact origin, or a host pattern with one `*` (`https://stand-app*` matches any host starting with `stand-app`, on any domain and any port).
 - URL query strings are stripped before storage by default (prevents storing session tokens). Hash route paths (`#/orders/42`) are kept so the page stays identifiable; any query or credentials inside the fragment are removed.
 - The URL origin (protocol and host) is stripped before data leaves the browser by default - from tab and action URLs, error messages and stacks in generated prompts, and additionally from headers and bodies in webhook payloads (prompts omit headers and bodies altogether).
 - Sensitive HTTP headers (`Authorization`, `Cookie`, API keys, tokens) are automatically redacted from network error and tracked-request payloads.
@@ -143,7 +143,7 @@ On first install, the extension opens the configuration page. You can reopen it 
 
 | Setting | Description |
 |---|---|
-| **Allowed URLs** | Origins where tracking is active (required). Per URL, error monitoring can be disabled and full fetch/XHR request tracking can be enabled |
+| **Allowed URLs** | Origins or `*` host patterns where tracking is active (required); when several entries match a page, the most specific one supplies its options. Per URL, error monitoring can be disabled and full fetch/XHR request tracking can be enabled |
 | **Error Monitoring** | Toggle network, console, and UI error detection |
 | **Language** | Output language for LLM prompts (auto / English / Russian) |
 | **Integrations** | LLM (OpenAI / DeepSeek / custom) or webhook, with encrypted credentials |
