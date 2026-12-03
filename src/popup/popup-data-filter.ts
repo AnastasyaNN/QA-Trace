@@ -1,9 +1,17 @@
-import {ErrorLog, StorageData, UserAction} from "../lib/types"
+import {ErrorLog, StorageData, TabInfo, UserAction} from "../lib/types"
 import {ConfigurePopupConfig, FilteredDataForConfigure} from "./popup-configure-types"
 import {PopupFormat} from "./popup-format"
 import {TabScope} from "./popup-tab-scope"
 
 export class DataFilter {
+    static scopeToTab<T extends { tabInfo?: TabInfo }>(items: T[], currentTabId: number | null, showAllTabs: boolean): T[] {
+        if (showAllTabs)
+            return items
+        if (currentTabId === null)
+            return []
+        return items.filter((item) => TabScope.tabIdsEqual(item.tabInfo?.id, currentTabId))
+    }
+
     static getActionsByScope(
     storageData: StorageData | null,
     configureConfig: ConfigurePopupConfig

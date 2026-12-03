@@ -18,6 +18,9 @@ import {
 import {PopupRenderer} from "./popup-render";
 import {PopupFormat} from "./popup-format";
 import {SavedResponse} from "./popup-saved-response";
+import {TabScope} from "./popup-tab-scope";
+import {DataFilter} from "./popup-data-filter";
+import {StorageData, TabInfo} from "../lib/types";
 
 class PopupManager {
     private popupContext: PopupContext = PopupDOM.createPopupContext()
@@ -29,6 +32,7 @@ class PopupManager {
         if (extVersion)
             extVersion.textContent = `v${browser.runtime.getManifest().version}`
         await this.loadData()
+        this.popupContext.currentTabId = await TabScope.queryCurrentTabId()
         this.setupEventListeners()
         PassphraseModal.setupPassphraseModal(this.popupContext)
         this.render()
@@ -62,6 +66,11 @@ class PopupManager {
     private setupEventListeners(): void {
         PopupDOM.getHtmlElement('clearData')?.addEventListener('click', async () => {
             await this.clearData()
+        })
+
+        PopupDOM.getHtmlElement('showAllTabs')?.addEventListener('change', (event) => {
+            this.popupContext.showAllTabs = (event.target as HTMLInputElement).checked
+            this.render()
         })
 
         PopupDOM.getHtmlElement('configure')?.addEventListener('click', async () => {
@@ -139,18 +148,33 @@ class PopupManager {
         }
     }
 
+    private scoped<K extends 'userActions' | 'errors' | 'networkRequests'>(key: K): StorageData[K] {
+        const {storageData, currentTabId, showAllTabs} = this.popupContext
+        const items: Array<{ tabInfo?: TabInfo }> = storageData?.[key] ?? []
+        return DataFilter.scopeToTab(items, currentTabId, showAllTabs) as StorageData[K]
+    }
+
+    private renderScopedCount(element: PopupElementId, scoped: unknown[], total: unknown[]): void {
+        PopupDOM.getHtmlElement(element)?.replaceChildren(
+            PopupFormat.formatScopedCount(scoped.length, total.length, this.popupContext.showAllTabs)
+        )
+    }
+
+    private emptyMessage(defaultKey: string, onTabKey: string, total: unknown[]): string {
+        return !this.popupContext.showAllTabs && total.length > 0
+            ? browser.i18n.getMessage(onTabKey, total.length.toString())
+            : browser.i18n.getMessage(defaultKey)
+    }
+
     private render(): void {
         if (!this.popupContext.storageData)
             return
 
-        const actionsCount = PopupDOM.getHtmlElement('userActionsCount')
-        const errorsCount = PopupDOM.getHtmlElement('errorsCount')
-
-        if (actionsCount)
-            actionsCount.textContent = this.popupContext.storageData.userActions.length.toString()
-
-        if (errorsCount)
-            errorsCount.textContent = this.popupContext.storageData.errors.length.toString()
+        const {userActions, errors} = this.popupContext.storageData
+        const scopedActions = this.scoped('userActions')
+        const scopedErrors = this.scoped('errors')
+        this.renderScopedCount('userActionsCount', scopedActions, userActions)
+        this.renderScopedCount('errorsCount', scopedErrors, errors)
 
         const usage = StorageManager.storageUsage(this.popupContext.storageData)
         if (usage) {
@@ -169,16 +193,16 @@ class PopupManager {
         const actionsList = PopupDOM.getHtmlElement('actionsList')
         if (actionsList) {
             actionsList.replaceChildren(PopupRenderer.buildRecentActions(
-                this.popupContext.storageData.userActions.slice(0, 5),
-                browser.i18n.getMessage('popup_no_actions_detected')
+                scopedActions.slice(0, 5),
+                this.emptyMessage('popup_no_actions_detected', 'popup_no_actions_on_tab', userActions)
             ))
         }
 
         const errorsList = PopupDOM.getHtmlElement('errorsList')
         if (errorsList) {
             errorsList.replaceChildren(PopupRenderer.buildRecentErrors(
-                this.popupContext.storageData.errors.slice(0, 5),
-                browser.i18n.getMessage('popup_no_errors_detected'),
+                scopedErrors.slice(0, 5),
+                this.emptyMessage('popup_no_errors_detected', 'popup_no_errors_on_tab', errors),
                 browser.i18n.getMessage('popup_error_copy'),
                 browser.i18n.getMessage('popup_error_copy_screenshot'),
                 browser.i18n.getMessage('popup_browse')
@@ -196,23 +220,21 @@ class PopupManager {
 
         const networkTrackingEnabled = !!this.popupContext.configuration?.allNetworkRequestsUrls?.length
         const networkRequests = this.popupContext.storageData.networkRequests
+        const scopedRequests = this.scoped('networkRequests')
         // Keep already-captured requests reachable even after tracking is turned off for the origin.
         const showNetwork = networkTrackingEnabled || networkRequests.length > 0
 
         PopupDOM.toggleVisible('networkRequestsStatCard', showNetwork)
         PopupDOM.getHtmlElement('statsGrid')?.classList.toggle('stats-with-network', showNetwork)
         PopupDOM.toggleVisible('recentNetworkRequestsSection', showNetwork)
-        PopupDOM.toggleVisible('downloadNetworkRequests', networkRequests.length > 0)
-
-        const networkRequestsCount = PopupDOM.getHtmlElement('networkRequestsCount')
-        if (networkRequestsCount)
-            networkRequestsCount.textContent = networkRequests.length.toString()
+        PopupDOM.toggleVisible('downloadNetworkRequests', scopedRequests.length > 0)
+        this.renderScopedCount('networkRequestsCount', scopedRequests, networkRequests)
 
         const networkRequestsList = PopupDOM.getHtmlElement('networkRequestsList')
         if (networkRequestsList) {
             networkRequestsList.replaceChildren(PopupRenderer.buildRecentNetworkRequests(
-                networkRequests.slice(0, 5),
-                browser.i18n.getMessage('popup_no_network_requests'),
+                scopedRequests.slice(0, 5),
+                this.emptyMessage('popup_no_network_requests', 'popup_no_requests_on_tab', networkRequests),
                 browser.i18n.getMessage('popup_error_copy'),
                 browser.i18n.getMessage('popup_browse')
             ))
@@ -263,7 +285,7 @@ class PopupManager {
     private async copyRecentErrorDetails(errorIndex: number): Promise<void> {
         if (!this.popupContext.storageData)
             return
-        const error = this.popupContext.storageData.errors[errorIndex]
+        const error = this.scoped('errors')[errorIndex]
         if (!error)
             return
 
@@ -277,7 +299,7 @@ class PopupManager {
     private async copyRecentErrorScreenshot(errorIndex: number): Promise<void> {
         if (!this.popupContext.storageData)
             return
-        const error = this.popupContext.storageData.errors[errorIndex]
+        const error = this.scoped('errors')[errorIndex]
         if (!error || error.type !== 'ui' || !error.screenshotId)
             return
         const shot = this.popupContext.storageData.uiErrorScreenshots.find((s) => s.id === error.screenshotId)
@@ -295,7 +317,7 @@ class PopupManager {
     private async copyNetworkRequestDetails(requestIndex: number): Promise<void> {
         if (!this.popupContext.storageData)
             return
-        const request = this.popupContext.storageData.networkRequests[requestIndex]
+        const request = this.scoped('networkRequests')[requestIndex]
         if (!request)
             return
         await this.copyToClipboard(PopupFormat.prettyJson(request))
@@ -304,7 +326,7 @@ class PopupManager {
     private downloadNetworkRequests(): void {
         if (!this.popupContext.storageData)
             return
-        const requests = this.popupContext.storageData.networkRequests.slice().reverse()
+        const requests = this.scoped('networkRequests').slice().reverse()
         const json = PopupFormat.prettyJson(requests)
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
         const filename = `qa-trace-network-requests-${timestamp}.txt`

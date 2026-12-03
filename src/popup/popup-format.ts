@@ -5,6 +5,10 @@ export class PopupFormat {
     return type.charAt(0).toUpperCase() + type.slice(1)
 }
 
+    static formatScopedCount(scoped: number, total: number, showAllTabs: boolean): string {
+        return showAllTabs ? `${total}` : `${scoped}/${total}`
+    }
+
     static formatTime(timestamp: number, withDate = false): string {
     return withDate
         ? new Date(timestamp).toLocaleString()

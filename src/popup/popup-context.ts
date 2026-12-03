@@ -6,6 +6,8 @@ import {TrackedTab} from "./popup-tab-scope";
 export interface PopupContext {
     storageData: StorageData | null,
     configuration: ExtensionConfiguration,
+    currentTabId: number | null,
+    showAllTabs: boolean,
 
     configurePopupInitialized: boolean,
     configureCurrentTabId: number,
@@ -25,7 +27,7 @@ export interface PopupContext {
 }
 
 export type PopupElementId = 'clearData' | 'configure' | 'getPrompt' | 'errorsList'
-    | 'userActionsCount' | 'errorsCount'
+    | 'userActionsCount' | 'errorsCount' | 'showAllTabs'
     | 'sendToLLM' | 'triggerWebhook' | 'responseSection' | 'responseError' | 'responseSuccess'
     | 'configurationError' | 'responseFields'
     | 'passphraseModal' | 'passphraseModalInput' | 'passphraseModalPurpose' | 'passphraseModalOk' | 'passphraseModalCancel'
@@ -50,6 +52,8 @@ export class PopupDOM {
         return {
             storageData: null,
             configuration: DEFAULT_CONFIGURATION,
+            currentTabId: null,
+            showAllTabs: false,
             configurePopupInitialized: false,
             configureCurrentTabId: 0,
             configureConfig: {

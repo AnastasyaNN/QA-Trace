@@ -70,6 +70,15 @@ export class TabScope {
         TabScope.ensureDefaultTabSelection(configureConfig, trackedTabs, configureCurrentTabId)
     }
 
+    static async queryCurrentTabId(): Promise<number | null> {
+        try {
+            const [tab] = await browser.tabs.query({active: true, currentWindow: true})
+            return tab?.id ?? null
+        } catch {
+            return null
+        }
+    }
+
     static tabIdsEqual(a: TabInfo['id'], b: TabInfo['id']): boolean {
         return String(a) === String(b)
     }

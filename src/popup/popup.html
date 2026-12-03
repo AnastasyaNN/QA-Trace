@@ -42,6 +42,11 @@
         </div>
     </div>
 
+    <div class="checkbox-group main-tab-scope">
+        <input type="checkbox" id="showAllTabs" class="checkbox-input">
+        <label for="showAllTabs" class="checkbox-label" data-i18n-key="popup_show_all_tabs">Show data from all tabs</label>
+    </div>
+
     <div class="view-scroll">
         <div class="recent-actions" id="recentActionsSection">
             <h3 data-i18n-key="popup_recent_actions">Latest Actions</h3>
@@ -57,7 +62,7 @@
             <div class="recent-network-requests-head">
                 <h3 data-i18n-key="popup_recent_network_requests">Latest Network Requests</h3>
                 <button type="button" id="downloadNetworkRequests" class="btn btn-secondary btn-inline"
-                        data-i18n-key="popup_download_network_requests">Download all
+                        data-i18n-key="popup_download_network_requests">Download
                 </button>
             </div>
             <div id="networkRequestsList" class="network-requests-list"></div>
@@ -96,8 +101,8 @@
                 data-i18n-key="popup_configuration" data-i18n-attr="title" title="Configuration"
                 aria-label="Configuration"></button>
         <button id="clearData" type="button" class="btn-icon main-action-icon icon-danger"
-                data-i18n-key="popup_clear_data" data-i18n-attr="title" title="Clear Data"
-                aria-label="Clear Data"></button>
+                data-i18n-key="popup_clear_data" data-i18n-attr="title" title="Clear all data"
+                aria-label="Clear all data"></button>
     </div>
 </div>
 

@@ -887,6 +887,11 @@ header h1 {
     margin-top: 20px;
 }
 
+.checkbox-group.main-tab-scope {
+    margin-top: 0;
+    margin-bottom: 4px;
+}
+
 .checkbox-input {
     width: 18px;
     height: 18px;

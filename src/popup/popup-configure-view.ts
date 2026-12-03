@@ -144,9 +144,9 @@ export class ConfigureView {
     }
 
     private static async setConfigureCurrentTabId(ctx: PopupContext): Promise<void> {
-        const [tab] = await browser.tabs?.query({active: true, currentWindow: true})
-        if (tab?.id) {
-            ctx.configureCurrentTabId = tab.id
+        const tabId = await TabScope.queryCurrentTabId()
+        if (tabId) {
+            ctx.configureCurrentTabId = tabId
         } else {
             ctx.configureCurrentTabId = 0
             PopupDOM.showConfigureError(browser.i18n.getMessage('popup_no_active_tabs'))
